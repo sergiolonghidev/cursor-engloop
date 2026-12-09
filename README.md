@@ -181,14 +181,14 @@ O v1 **não** copia os 22 playbooks do pstack. São **6** rotas que cobrem o dia
 
 ```mermaid
 flowchart TD
-  U[Usuário: /engloop goal] --> O[Orquestrador grok-4.7 high]
+  U[Usuário: /engloop goal] --> O[Orquestrador claude-opus-5-5 high]
   O --> M{Match playbook}
   M --> P[Todos = passos do playbook]
   P --> E[explorer composer-2.5]
-  E --> I[implementer grok-4.7 medium]
-  I --> S[security-gate grok-4.7 high]
+  E --> I[implementer claude-sonnet-5-5 medium]
+  I --> S[security-gate claude-opus-5-5 high]
   S --> RG1[record_gate security]
-  RG1 --> Q[quality-reviewer grok-4.7 medium]
+  RG1 --> Q[quality-reviewer gemini-4-neon]
   Q --> RG2[record_gate quality]
   RG2 --> ST[engloop_status]
   ST -->|readyToOpenPr| PR[open-pr / post_pr_review]
@@ -234,19 +234,19 @@ Estado por sessão em `ctx.host.kv` (`engloop:<sessionId>:state`):
 | | |
 | --- | --- |
 | **Papel** | Tech lead: rota, plano, julgamento, verificação |
-| **Modelo** | `grok-4.7` · `reasoning_effort=high` · `fast=true` |
-| **Fallbacks** | `claude-opus-5-5` (high) → `composer-2.5` |
+| **Modelo** | `claude-opus-5-5` · `reasoning_effort=high` |
+| **Fallbacks** | `grok-4.7` (high + fast) → `composer-2.5` |
 
-Modelo nativo forte do Agent SDK no Grok Build, com fallback se o catálogo/capacidade recusar o primário.
+Opus no root porque routing e brief errados custam mais que tokens. Grok fica como fallback nativo do Agent SDK se o catálogo/capacidade recusar o primário.
 
 ### Subagentes
 
 | ID | Modelo | Ferramentas (política) | Função |
 | --- | --- | --- | --- |
 | `explorer` | `composer-2.5` | read-only (instrução) | mapear código, callers, evidência |
-| `implementer` | `grok-4.7` medium + fast | edição completa | menor diff no escopo travado |
-| `security-gate` | `grok-4.7` high + fast | read-only | issues exploráveis no diff |
-| `quality-reviewer` | `grok-4.7` medium + fast | read-only | bugs, testes faltando, corte de peso morto |
+| `implementer` | `claude-sonnet-5-5` medium | edição completa | menor diff no escopo travado |
+| `security-gate` | `claude-opus-5-5` high | read-only | issues exploráveis no diff |
+| `quality-reviewer` | `gemini-4-neon` | read-only | bugs, testes faltando, corte de peso morto (vendor ≠ implementer) |
 
 > No Agent SDK, subagentes **não** aceitam allowlist `tools` no `defineAgent` (o harness ignora). O modo read-only dos gates/explorer está nas `instructions.md` de cada um.
 
@@ -290,14 +290,14 @@ Lista estática opcional: `bot/lib/repos.ts`.
 
 | Decisão | Motivo |
 | --- | --- |
-| Orquestrador **high** | routing e julgamento errado custam mais que tokens |
-| Explorer **composer-2.5** | leitura em massa é barata; não precisa de raciocínio máximo |
-| Implementer **medium** | o plano já veio do orquestrador; medium + escopo fechado basta |
-| Security **high** no diff | barato *porque* o escopo é estreito; caro se ler o monorepo |
-| Quality **medium** | deslop e bugs locais não exigem o teto do orquestrador |
-| Fallbacks no root | turno não morre por capacidade/catálogo |
+| Orquestrador **Opus high** | routing, playbook match e briefs; julgamento errado custa mais que tokens |
+| Explorer **composer-2.5** | leitura em massa barata; Gemini Pro seria overkill para mapear paths |
+| Implementer **Sonnet medium** | melhor loop de edição com escopo já travado; Opus seria desperdício no volume de write |
+| Security **Opus high** no diff | adversário cuidadoso no escopo estreito (diff/PR); barato *porque* não lê o monorepo |
+| Quality **Gemini Neon** | segundo vendor vs Sonnet writer — pega cegueira de autor; deslop/bugs locais |
+| Fallbacks no root | turno não morre por capacidade/catálogo (`grok` → `composer`) |
 
-Regra: **modelo caro em julgamento e security pontual; modelo barato em volume.**
+Regra: **modelo caro em julgamento e security pontual; modelo barato em volume; vendor cruzado no quality gate.**
 
 ### Por que gates em `host.kv` (código) e não só em prosa
 
