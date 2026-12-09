@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": ".cursor/hooks/session-start.sh"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": ".cursor/hooks/risky-shell.sh",
+        "failClosed": false
+      }
+    ],
+    "subagentStop": [
+      {
+        "command": ".cursor/hooks/subagent-stop.sh",
+        "loop_limit": 3
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/engloop-stop.sh",
+        "loop_limit": 2
+      }
+    ]
+  }
+}

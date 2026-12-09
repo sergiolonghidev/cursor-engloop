@@ -3,3 +3,5 @@ node_modules
 .env.local
 .agent-serve
 memory
+.cursor/engloop/state.json
+.DS_Store
