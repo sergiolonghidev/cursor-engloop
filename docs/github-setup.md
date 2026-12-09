@@ -1,105 +1,99 @@
-# Configurar GitHub no Cursor para o engloop
+# Configurar GitHub para o engloop (sem Cloud Agents)
 
-Há **três integrações diferentes**. Confundir as três é o que costuma quebrar push, Cloud Agents e o canal do Agent SDK.
+Este projeto **não usa Cloud Agents**. O engloop roda como **Agent SDK**:
 
-| Camada | Para quê | Onde |
-| --- | --- | --- |
-| **A. Cursor GitHub App** | Cloud Agents clonarem/abrirem PR; Bugbot; grant de repo | [Integrations](https://cursor.com/dashboard/integrations) |
-| **B. Secret `GH_TOKEN`** | `gh` / API com permissões extras dentro da VM do Cloud Agent | [Cloud Agents → Secrets](https://cursor.com/dashboard/cloud-agents) |
-| **C. Agent SDK `cursorAccount`** | engloop acordar em eventos de PR (review, `/engloop` em comentário) | código + `deploy` / `serve --cursor-events` |
+1. **Local** — `agent-sdk dev` / playground  
+2. **Hospedado** — `agent-sdk deploy` (opcional), com canal GitHub se quiser review automático de PR  
 
-O **plugin GitHub / MCP** no IDE só alimenta tools de leitura (issues, PRs, search). **Não** substitui A nem B para push na VM.
-
-O **`gh auth login` na sua máquina** não autentica o Cloud Agent. São ambientes separados.
+Ignore Secrets `GH_TOKEN`, RequestAccess de VM e o fluxo “Cloud Agents → repo”. Isso é outro produto.
 
 ---
 
-## A — Instalar o Cursor GitHub App no repo
+## O que você precisa
 
-1. Abra https://cursor.com/dashboard/integrations (aba **Source Control** → GitHub).
-2. Clique **Connect** (ou **Manage** se já existir).
-3. Faça login no GitHub se pedir.
-4. Instale o app **Cursor** escolhendo:
-   - **Selected repositories** → marque `sergiolonghidev/cursor-engloop`, **ou**
-   - **All repositories** (mais simples em conta pessoal).
-5. Confirme em GitHub:  
-   https://github.com/settings/installations  
-   → app **Cursor** → deve listar `cursor-engloop`.
-6. Se o GitHub pedir **aceitar permissões atualizadas** do app, aceite.
+| Peça | Para quê |
+| --- | --- |
+| Código no GitHub | versionar e (opcional) deployar o agent |
+| `npx @grok/agent-sdk@0.7.8 login` | playground local e deploy |
+| Conta GitHub ligada ao Cursor (login) | canal `cursorAccount` escutar PRs |
+| `--cursor-events-repo` no deploy/serve | quais repos o engloop observa |
 
-Sem o app no repo, Cloud Agents e `RequestAccess` falham com *“not accessible to your owner / cannot be used for workers”* — exatamente o erro que vimos neste agent.
+**Não** precisa: Cloud Agents, secret `GH_TOKEN` na VM, GitHub App só “para Cloud Agents”.
 
-### Conta pessoal vs time GB
-
-- Instalação em **user** `sergiolonghidev`: ok para projetos pessoais.
-- Repos **grupoboticario/**: a instalação costuma ser da **org/team**; um admin precisa incluir o repo (ou compartilhar a installation). Conta pessoal sozinha não “puxa” org privada.
+O plugin GitHub do IDE (MCP) é opcional e só ajuda tools de leitura no chat do Cursor — não é runtime do engloop.
 
 ---
 
-## B — Secret `GH_TOKEN` (recomendado)
+## Fluxo recomendado
 
-O token que a VM recebe do GitHub App é **mais estreito** que a instalação. Para `gh` com write (comentários, issues, etc.) e para o CLI dentro do agent:
-
-1. Crie um **fine-grained PAT** (não cole no chat):  
-   https://github.com/settings/personal-access-tokens/new
-2. Resource owner: `sergiolonghidev`.
-3. Repository access: só `cursor-engloop` (ou os repos que o agent usar).
-4. Permissions mínimas sugeridas:
-   - **Contents:** Read and write (git push via API/`gh` se precisar)
-   - **Pull requests:** Read and write
-   - **Issues:** Read and write (se for usar issues)
-   - **Metadata:** Read (obrigatório)
-5. Em https://cursor.com/dashboard/cloud-agents → **Secrets**:
-   - Name: exatamente `GH_TOKEN` (ou `GITHUB_TOKEN`)
-   - Type: **Runtime Secret** (não aparece em logs/commits)
-   - Value: o PAT
-6. **Abra um Cloud Agent novo** depois de salvar. Secrets não entram em runs já em andamento.
-
-Com `GH_TOKEN` setado, `gh` na VM usa esse token. O `git` nativo do Cloud Agent ainda pode usar o token do App para clone/push **só** em repos onde o App está instalado.
-
----
-
-## C — engloop (Agent SDK) escutar o GitHub
-
-O canal já está em `bot/channels/github.ts` com `cursorAccount: true`.
-
-### Local
+### 1. Rodar local (dia a dia)
 
 ```bash
+cd cursor-engloop
+npm install
 npx @grok/agent-sdk@0.7.8 login
+npx @grok/agent-sdk@0.7.8 validate --dir .
+npx @grok/agent-sdk@0.7.8 dev
+```
+
+No playground:
+
+```text
+/engloop …
+```
+
+### 2. (Opcional) Escutar GitHub localmente
+
+Com a mesma sessão logada (`agent-sdk login`):
+
+```bash
 npx @grok/agent-sdk@0.7.8 serve --dir . --cursor-events \
   --repo sergiolonghidev/cursor-engloop
 ```
 
-### Deploy
+Abra um PR de teste no repo. O canal em `bot/channels/github.ts` dispara o playbook `review`.
+
+### 3. (Opcional) Deploy hospedado
 
 ```bash
+npx @grok/agent-sdk@0.7.8 deploy --dir . --dry-run
 npx @grok/agent-sdk@0.7.8 deploy --dir . \
   --cursor-events-repo sergiolonghidev/cursor-engloop
 ```
 
-Repos no mesmo owner (`sergiolonghidev/...`). Para org, todos os `--repo` precisam compartilhar o mesmo owner.
-
-Permissão default do canal: `pr-write` (comentar / review). Para o agent **pushar** pelo canal, use `permissions: "contents-write"` em `githubChannel({ cursorAccount: { ... } })`.
+Guarde o alias token do primeiro deploy. Playground e management URLs saem do CLI / dashboard de Deployed Agents.
 
 ---
 
-## Checklist rápido “está certo?”
+## Canal GitHub do engloop
 
-| Check | Como validar |
+- Código: `bot/channels/github.ts` (`cursorAccount: true`)
+- Lista default: `bot/lib/repos.ts` → `sergiolonghidev/cursor-engloop`
+- Eventos: PR opened/ready → review; comentário `/engloop` → loop; CI failure → ship leve
+
+Repos no `--repo` / `--cursor-events-repo` devem ser do **mesmo owner** GitHub.
+
+Permissão default: `pr-write` (review/comentário). Push pelo canal só se você mudar para `contents-write`.
+
+---
+
+## Checklist (sem Cloud Agents)
+
+| Check | Como |
 | --- | --- |
-| App instalado no repo | GitHub → Settings → Applications → Cursor → `cursor-engloop` |
-| Integrations OK | https://cursor.com/dashboard/integrations → GitHub Connected |
-| Secret no Cloud Agent | Dashboard → Cloud Agents → Secrets → `GH_TOKEN` |
-| Novo agent vê o secret | Em um **novo** run: `test -n "$GH_TOKEN" && echo ok` (não imprima o valor) |
-| `gh` autenticado na VM | `gh auth status` → logado via token |
-| engloop escuta PR | Abrir um PR de teste no repo com o agent deployed + `--cursor-events-repo` |
+| Login Agent SDK | `npx @grok/agent-sdk@0.7.8 whoami` |
+| Projeto válido | `validate` + `tsc --noEmit` |
+| Playground | `dev` + mensagem `/engloop …` |
+| GitHub (opcional) | `serve --cursor-events --repo …` ou deploy com `--cursor-events-repo` |
+| Review em PR | abrir PR no repo observado; ver review do engloop |
 
 ---
 
-## O que **não** fazer
+## Fora de escopo (de propósito)
 
-- Colar PAT no chat do agent (já vimos o risco).
-- Confiar só no “GitHub plugin” do IDE para Cloud Agent push.
-- Esperar que `gh auth login` no Mac autentique a VM do Cloud Agent.
-- Usar secret com nome tipo `GITHUB_PAT` — o `gh` **não** pega; tem que ser `GH_TOKEN` ou `GITHUB_TOKEN`.
+- Cloud Agents / VMs Cursor por task  
+- Secret `GH_TOKEN` / `GITHUB_TOKEN` para agent VM  
+- RequestAccess / grant de repo para workers  
+- Depender do GitHub App só para “ligar Cloud Agents”  
+
+Se no futuro você quiser Cloud Agents de novo, aí sim App + secrets entram — mas o engloop não depende disso.

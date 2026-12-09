@@ -2,6 +2,8 @@
 
 Loop agentico de engenharia de software para **Grok Build / Agent SDK**.
 
+**Runtime:** Agent SDK local (`dev`) ou deploy hospedado do agent. **Não usamos Cloud Agents** (VMs por task no Cursor).
+
 Você descreve o objetivo. O orquestrador escolhe um playbook, delega para subagentes com modelos certos para cada papel, passa por gates de **security** e **quality**, e só então abre (ou revisa) o PR. O comando de entrada é `/engloop`.
 
 ```text
@@ -38,8 +40,9 @@ Inspirado em **poteto-mode** (dispatcher + playbooks + orquestrador dono do plan
 ### Pré-requisitos
 
 - Node.js **22.13+** (nunca Bun no Agent SDK)
-- Conta Cursor / Grok Build com acesso a modelos
-- (Opcional) GitHub conectado no Cursor para o canal de PRs
+- Conta Cursor / Grok Build com acesso a modelos (`agent-sdk login`)
+- (Opcional) login Cursor com GitHub para o canal de PRs do Agent SDK
+- **Não** é necessário: Cloud Agents, secret `GH_TOKEN` de VM
 
 ### Instalar e validar
 
@@ -76,24 +79,18 @@ npx @grok/agent-sdk@0.7.8 tool call engloop_status --dir . \
   --input '{"playbook":"feature","goal":"healthcheck endpoint"}'
 ```
 
-### Deploy hospedado (Cursor)
+### Deploy hospedado (Agent SDK — opcional)
 
-Depois de push em uma branch:
+No **seu** terminal (não em Cloud Agent), depois do push:
 
 ```bash
 npx @grok/agent-sdk@0.7.8 validate --dir .
 npx @grok/agent-sdk@0.7.8 deploy --dir . --dry-run
-npx @grok/agent-sdk@0.7.8 deploy --dir .
+npx @grok/agent-sdk@0.7.8 deploy --dir . \
+  --cursor-events-repo sergiolonghidev/cursor-engloop
 ```
 
-Ou, a partir de um Cloud Agent com MCP `cursor-agent-sdk`, use `deploy_agent` com:
-
-| Campo | Valor |
-| --- | --- |
-| `slug` | `engloop` |
-| `repositoryUrl` | `https://github.com/sergiolonghidev/cursor-engloop` |
-| `ref` | `main` (ou a branch de trabalho) |
-| `agentDir` | `.` |
+O primeiro deploy imprime um alias token uma vez — guarde-o. Gerencie em [Deployed Agents](https://cursor.com/dashboard/deployed-agents).
 
 ---
 
@@ -342,7 +339,7 @@ Foco: injection, authz bypass, secret leak, deserialization insegura, SSRF, RCE,
 
 ## GitHub
 
-Guia completo (App + secret `GH_TOKEN` + canal do engloop): **[docs/github-setup.md](./docs/github-setup.md)**.
+Guia completo (sem Cloud Agents): **[docs/github-setup.md](./docs/github-setup.md)**.
 
 ### Serve local com eventos Cursor
 
@@ -358,7 +355,7 @@ npx @grok/agent-sdk@0.7.8 deploy --dir . \
   --cursor-events-repo sergiolonghidev/cursor-engloop
 ```
 
-Conecte o **Cursor GitHub App** em [Integrations](https://cursor.com/dashboard/integrations) e, para `gh` na VM, o secret **`GH_TOKEN`** em [Cloud Agents → Secrets](https://cursor.com/dashboard/cloud-agents). O canal reutiliza `cursorAccount` (sem webhook público no caminho preferido).
+O canal usa `cursorAccount` + sua sessão `agent-sdk login` (sem webhook público no caminho preferido). Não depende de Cloud Agents nem de `GH_TOKEN` de VM.
 
 ---
 
@@ -387,7 +384,7 @@ cursor-engloop/
 │   ├── hooks/memory.ts
 │   └── lib/                     # keys, repos (não descoberto)
 ├── docs/
-│   └── github-setup.md          # App + GH_TOKEN + cursorAccount
+│   └── github-setup.md          # GitHub via Agent SDK (sem Cloud Agents)
 ├── evals/
 │   ├── evals.config.ts
 │   └── smoke.eval.ts
@@ -419,7 +416,7 @@ Ordem sugerida — cada degrau paga o anterior com eval ou métrica.
 
 1. `figure-it-out` / multi-phase com decision log (`show-me-your-work`).
 2. Autopilot de fila de PRs (um owner por PR; verify fresco a cada patch).
-3. Worktree / cloud subagent isolation para fan-out paralelo.
+3. Worktree isolation para fan-out paralelo (sem Cloud Agents).
 4. Band de custo/tokens por tarefa (inspiração ponytail band) — medir reuse vs código novo.
 
 ### Nível 4 — Plataforma

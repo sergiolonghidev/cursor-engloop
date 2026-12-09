@@ -1,7 +1,7 @@
 /**
  * Repos the GitHub channel watches when not overridden at serve/deploy.
  * Prefer also passing --cursor-events-repo / --repo so deploy config stays explicit.
- * See docs/github-setup.md.
+ * Agent SDK channel only (not Cloud Agents). See docs/github-setup.md.
  */
 export const REPOS: readonly string[] = ["sergiolonghidev/cursor-engloop"];
 
