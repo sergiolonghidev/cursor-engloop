@@ -1,9 +1,9 @@
 /**
- * Repos the GitHub channel watches.
- * Prefer deploy-time --cursor-events-repo; keep this list for local serve.
- * Edit to your org/user repos, or leave empty and pass --repo at serve.
+ * Repos the GitHub channel watches when not overridden at serve/deploy.
+ * Prefer also passing --cursor-events-repo / --repo so deploy config stays explicit.
+ * See docs/github-setup.md.
  */
-export const REPOS: readonly string[] = [];
+export const REPOS: readonly string[] = ["sergiolonghidev/cursor-engloop"];
 
 export function watches(fullName: string): boolean {
   if (REPOS.length === 0) {

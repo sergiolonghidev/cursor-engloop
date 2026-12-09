@@ -342,6 +342,8 @@ Foco: injection, authz bypass, secret leak, deserialization insegura, SSRF, RCE,
 
 ## GitHub
 
+Guia completo (App + secret `GH_TOKEN` + canal do engloop): **[docs/github-setup.md](./docs/github-setup.md)**.
+
 ### Serve local com eventos Cursor
 
 ```bash
@@ -356,7 +358,7 @@ npx @grok/agent-sdk@0.7.8 deploy --dir . \
   --cursor-events-repo sergiolonghidev/cursor-engloop
 ```
 
-Conecte o GitHub em Grok Build / Cursor Settings. O canal reutiliza `cursorAccount` (sem webhook público obrigatório no caminho preferido).
+Conecte o **Cursor GitHub App** em [Integrations](https://cursor.com/dashboard/integrations) e, para `gh` na VM, o secret **`GH_TOKEN`** em [Cloud Agents → Secrets](https://cursor.com/dashboard/cloud-agents). O canal reutiliza `cursorAccount` (sem webhook público no caminho preferido).
 
 ---
 
@@ -384,6 +386,8 @@ cursor-engloop/
 │   ├── channels/github.ts
 │   ├── hooks/memory.ts
 │   └── lib/                     # keys, repos (não descoberto)
+├── docs/
+│   └── github-setup.md          # App + GH_TOKEN + cursorAccount
 ├── evals/
 │   ├── evals.config.ts
 │   └── smoke.eval.ts
