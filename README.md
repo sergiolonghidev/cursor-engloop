@@ -4,9 +4,10 @@ Loop agentico de engenharia de software para **uso diário no Cursor** —
 skills, agents e hooks em arquivos de texto (mesmo espírito Claude Code /
 Antigravity). **Não** é um bot Agent SDK deployado.
 
-Você descreve o objetivo. O orquestrador escolhe um playbook, delega para
-agents com o modelo certo, passa por gates de **security** e **quality**,
-e só então abre (ou revisa) o PR. Entrada: `/engloop`.
+Você descreve o objetivo. O **planner** monta o plano, o orquestrador
+confirma o playbook, delega com o modelo certo, passa por gates de
+**security** e **quality**, e só então abre (ou revisa) o PR. Entrada:
+`/engloop`.
 
 ```text
 /engloop <objetivo>
@@ -45,13 +46,16 @@ Estado dos gates continua **por workspace**: `<repo>/.cursor/engloop/state.json`
 
 Skills em `.cursor/skills/`, agents em `.cursor/agents/`, hooks em
 `.cursor/hooks.json` — só aparecem com este projeto aberto.
+
 ### Testar scripts de gate (sem modelo)
 
 ```bash
-.cursor/skills/engloop/scripts/status.sh --set-playbook feature --set-goal "healthcheck"
-.cursor/skills/engloop/scripts/record-gate.sh security pass "smoke clean"
-.cursor/skills/engloop/scripts/record-gate.sh quality pass "smoke clean"
-.cursor/skills/engloop/scripts/status.sh
+SCRIPTS="$HOME/.cursor/skills/engloop/scripts"
+# ou, só neste repo: SCRIPTS=".cursor/skills/engloop/scripts"
+"$SCRIPTS/status.sh" --set-playbook feature --set-goal "healthcheck"
+"$SCRIPTS/record-gate.sh" security pass "smoke clean"
+"$SCRIPTS/record-gate.sh" quality pass "smoke clean"
+"$SCRIPTS/status.sh"
 ```
 
 ---
@@ -60,7 +64,8 @@ Skills em `.cursor/skills/`, agents em `.cursor/agents/`, hooks em
 
 ```text
 .cursor/
-  agents/           # explorer, implementer, security-gate, quality-reviewer
+  agents/           # planner, explorer, implementer, patcher,
+                    # hard-implementer, security-gate, quality-reviewer
   skills/
     engloop/        # /engloop + playbooks/ + scripts/
     ponytail/
@@ -88,6 +93,7 @@ AGENTS.md           # prompt sempre-on do orquestrador
 | Quality | `.cursor/agents/quality-reviewer.md` | Gemini Neon · `readonly` |
 
 Regra: **Opus em plano, orquestração e revisão; GPT na execução (Luna → Sol → Terra → Astra só se precisar).**
+
 ---
 
 ## Playbooks
