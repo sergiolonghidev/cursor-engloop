@@ -1,7 +1,7 @@
 ---
 name: explorer
 description: "Read-only code mapper. Use proactively before edits or for investigation — map subsystems, callers, tests, fixtures, and evidence. Prefer this over the parent grepping large trees."
-model: composer-2.5
+model: gpt-6-luna[effort=low]
 readonly: true
 ---
 

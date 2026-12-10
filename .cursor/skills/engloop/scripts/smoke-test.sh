@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Smoke tests for gate scripts and risky-shell hook.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-SCRIPTS="$ROOT/.cursor/skills/engloop/scripts"
-HOOKS="$ROOT/.cursor/hooks"
-STATE="$ROOT/.cursor/engloop/state.json"
-rm -f "$STATE"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
+HOOKS="$(cd "$SCRIPTS/../../../hooks" && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+export ENGLOOP_STATE_DIR="$TMP/engloop"
+mkdir -p "$ENGLOOP_STATE_DIR"
+STATE="$ENGLOOP_STATE_DIR/state.json"
 
 "$SCRIPTS/status.sh" --set-playbook feature --set-goal "a" >/dev/null
 "$SCRIPTS/record-gate.sh" security pass "ok" >/dev/null
@@ -13,14 +15,12 @@ rm -f "$STATE"
 ready="$(python3 -c 'import json;print(json.load(open("'"$STATE"'"))["readyToOpenPr"])')"
 [[ "$ready" == "True" ]] || { echo "fail: readyToOpenPr after both pass"; exit 1; }
 
-# New goal must reset gates
 "$SCRIPTS/status.sh" --set-playbook feature --set-goal "b" >/dev/null
 sec="$(python3 -c 'import json;print(json.load(open("'"$STATE"'"))["gates"]["security"]["status"])')"
 [[ "$sec" == "pending" ]] || { echo "fail: gates not reset on new goal"; exit 1; }
 ready="$(python3 -c 'import json;print(json.load(open("'"$STATE"'"))["readyToOpenPr"])')"
 [[ "$ready" == "False" ]] || { echo "fail: readyToOpenPr not cleared"; exit 1; }
 
-# record-gate updates readyToOpenPr on disk
 "$SCRIPTS/record-gate.sh" security fail "x" >/dev/null
 ready="$(python3 -c 'import json;print(json.load(open("'"$STATE"'"))["readyToOpenPr"])')"
 [[ "$ready" == "False" ]] || { echo "fail: ready false after security fail"; exit 1; }
@@ -31,5 +31,4 @@ echo "$ask" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get(
 allow="$(echo '{"command":"ls -la"}' | "$HOOKS/risky-shell.sh")"
 echo "$allow" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("permission")=="allow", d'
 
-rm -f "$STATE"
 echo "smoke-test ok"

@@ -10,9 +10,10 @@ e só então abre (ou revisa) o PR. Entrada: `/engloop`.
 
 ```text
 /engloop <objetivo>
+  → planner (Opus)
   → match playbook
-  → explorer → implementer
-  → security-gate → quality-reviewer
+  → explorer (Luna) → implementer (Sol) | patcher (Terra) | hard (Astra)
+  → security-gate (Opus) → quality-reviewer (Gemini)
   → record-gate ×2
   → open PR
   → reportar
@@ -24,18 +25,26 @@ Inspirado em **poteto-mode** e **ponytail**.
 
 ## How-to (usar hoje)
 
-1. Abra este repo (ou copie `.cursor/` + `AGENTS.md` para outro projeto).
-2. No Cursor Agent Chat, escolha **Claude Opus** (high) no parent.
-3. Envie:
+### Em qualquer chat do Cursor (recomendado)
 
-```text
-/engloop add a healthcheck endpoint that returns { ok: true }.
-done means curl returns 200 with that JSON. show the curl output.
-```
+Instale no **nível de usuário** (já feito se você rodou o setup global):
+
+| O quê | Onde |
+| --- | --- |
+| Skills (`/engloop`, …) | `~/.cursor/skills/` |
+| Agents | `~/.cursor/agents/` |
+| Hooks | `~/.cursor/hooks.json` + `~/.cursor/hooks/` |
+
+1. **Reload Window** ou abra um **novo** Agent Chat (skills de usuário não entram em chats já abertos).
+2. Digite `/` e escolha **engloop** (ou `/engloop`).
+3. Parent model: **Claude Opus** (high).
+
+Estado dos gates continua **por workspace**: `<repo>/.cursor/engloop/state.json`.
+
+### Só neste repo
 
 Skills em `.cursor/skills/`, agents em `.cursor/agents/`, hooks em
-`.cursor/hooks.json`. Estado dos gates: `.cursor/engloop/state.json`.
-
+`.cursor/hooks.json` — só aparecem com este projeto aberto.
 ### Testar scripts de gate (sem modelo)
 
 ```bash
@@ -69,14 +78,16 @@ AGENTS.md           # prompt sempre-on do orquestrador
 
 | Papel | Onde | Modelo |
 | --- | --- | --- |
+| Planner (primeiro) | `.cursor/agents/planner.md` | Claude Opus high · `readonly` |
 | Orquestrador | chat parent + `AGENTS.md` | Claude Opus high (recomendado) |
-| Explorer | `.cursor/agents/explorer.md` | Composer 2.5 · `readonly` |
-| Implementer | `.cursor/agents/implementer.md` | Claude Sonnet medium |
+| Explorer | `.cursor/agents/explorer.md` | GPT-6 Luna low · `readonly` |
+| Implementer | `.cursor/agents/implementer.md` | GPT-6.1 Sol medium |
+| Patcher (estreito) | `.cursor/agents/patcher.md` | GPT-6.1 Terra medium |
+| Hard implementer | `.cursor/agents/hard-implementer.md` | GPT-6 Astra medium (só se Sol falhar / plano hard) |
 | Security | `.cursor/agents/security-gate.md` | Claude Opus high · `readonly` |
 | Quality | `.cursor/agents/quality-reviewer.md` | Gemini Neon · `readonly` |
 
-Regra: **caro em julgamento e security; barato em volume; vendor cruzado no quality.**
-
+Regra: **Opus em plano, orquestração e revisão; GPT na execução (Luna → Sol → Terra → Astra só se precisar).**
 ---
 
 ## Playbooks

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # If engloop gates are still open after a completed turn, nudge one follow-up.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-STATE="$ROOT/.cursor/engloop/state.json"
+STATE="${ENGLOOP_STATE_DIR:-$PWD/.cursor/engloop}/state.json"
 input="$(cat)"
 ENGLOOP_STOP_INPUT="$input" python3 - "$STATE" <<'PY'
 import json, os, pathlib, sys
@@ -49,7 +48,7 @@ if qual != "pass":
 msg = (
     f"engloop playbook `{playbook}` still has open gates ({', '.join(parts)}). "
     "Finish security-gate / quality-reviewer, record them with "
-    ".cursor/skills/engloop/scripts/record-gate.sh, then run status.sh. "
+    "$HOME/.cursor/skills/engloop/scripts/record-gate.sh, then run status.sh. "
     "Do not claim merge-ready or open a PR until readyToOpenPr is true."
 )
 print(json.dumps({"followup_message": msg}))

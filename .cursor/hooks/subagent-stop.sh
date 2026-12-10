@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # After engloop gate agents finish, nudge the parent to record the gate.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-STATE="$ROOT/.cursor/engloop/state.json"
+STATE="${ENGLOOP_STATE_DIR:-$PWD/.cursor/engloop}/state.json"
 input="$(cat)"
 ENGLOOP_SUBAGENT_INPUT="$input" ENGLOOP_STATE="$STATE" python3 - <<'PY'
 import json, os
@@ -27,7 +26,6 @@ if status and status != "completed":
     print("{}")
     raise SystemExit(0)
 
-# Only nudge during an active engloop run.
 active = False
 if state_path and os.path.exists(state_path):
     try:
@@ -39,17 +37,18 @@ if not active:
     print("{}")
     raise SystemExit(0)
 
+scripts = os.path.expanduser("~/.cursor/skills/engloop/scripts")
 follow = None
 if name in ("security-gate",):
     follow = (
         "Security-gate subagent finished. Run "
-        ".cursor/skills/engloop/scripts/record-gate.sh security pass|fail \"<one-line summary>\" "
+        f"{scripts}/record-gate.sh security pass|fail \"<one-line summary>\" "
         "from its verdict, then continue the playbook."
     )
 elif name in ("quality-reviewer",):
     follow = (
         "Quality-reviewer subagent finished. Run "
-        ".cursor/skills/engloop/scripts/record-gate.sh quality pass|fail \"<one-line summary>\" "
+        f"{scripts}/record-gate.sh quality pass|fail \"<one-line summary>\" "
         "from its verdict, then continue the playbook."
     )
 elif name in ("implementer",):

@@ -30,6 +30,6 @@ For each finding: severity (`high`/`medium`/`low`), file, line if known,
 title, impact, fix. Empty list = pass.
 
 The orchestrator records the gate with
-`.cursor/skills/engloop/scripts/record-gate.sh security pass|fail "<summary>"`.
+`$HOME/.cursor/skills/engloop/scripts/record-gate.sh security pass|fail "<summary>"`.
 Fail when any high finding exists, or when medium findings are unmitigated
 and exploitable.

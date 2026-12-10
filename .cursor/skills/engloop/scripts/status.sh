@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: status.sh [--set-playbook NAME] [--set-goal TEXT]
+# State is always per workspace: $PWD/.cursor/engloop/state.json
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-STATE_DIR="$ROOT/.cursor/engloop"
+STATE_DIR="${ENGLOOP_STATE_DIR:-$PWD/.cursor/engloop}"
 STATE="$STATE_DIR/state.json"
 mkdir -p "$STATE_DIR"
 

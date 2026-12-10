@@ -9,7 +9,7 @@ description: >-
 
 ## Preconditions
 
-1. Run `.cursor/skills/engloop/scripts/status.sh`. Abort if `readyToOpenPr` is false.
+1. Run `$HOME/.cursor/skills/engloop/scripts/status.sh`. Abort if `readyToOpenPr` is false.
 2. Working tree is on a feature branch, not the default branch.
 3. Diff is rebased into small, ordered commits.
 
